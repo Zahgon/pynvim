@@ -40,44 +40,7 @@ def start_host(session: Optional[Session] = None) -> None:
     defined as a separate executable. It is exposed as a library function for
     testing purposes only.
     """
-    plugins = []
-    for arg in sys.argv:
-        _, ext = os.path.splitext(arg)
-        if ext == '.py':
-            plugins.append(arg)
-        elif os.path.isdir(arg):
-            init = os.path.join(arg, '__init__.py')
-            if os.path.isfile(init):
-                plugins.append(arg)
-
-    # This is a special case to support the old workaround of
-    # adding an empty .py file to make a package directory
-    # visible, and it should be removed soon.
-    for path in list(plugins):
-        dup = path + ".py"
-        if os.path.isdir(path) and dup in plugins:
-            plugins.remove(dup)
-
-    # Special case: the legacy scripthost receives a single relative filename
-    # while the rplugin host will receive absolute paths.
-    if plugins == ["script_host.py"]:
-        name = "script"
-    else:
-        name = "rplugin"
-
-    setup_logging(name)
-
-    if not session:
-        session = stdio_session()
-    nvim = Nvim.from_session(session)
-
-    if nvim.version.api_level < 1:
-        sys.stderr.write("This version of pynvim "
-                         "requires nvim 0.1.6 or later")
-        sys.exit(1)
-
-    host = Host(nvim)
-    host.start(plugins)
+    pass
 
 
 @overload
@@ -132,18 +95,7 @@ def attach(
 
 
     """
-    session = (
-        tcp_session(cast(str, address), port) if session_type == 'tcp' else
-        socket_session(cast(str, path)) if session_type == 'socket' else
-        stdio_session() if session_type == 'stdio' else
-        child_session(cast(List[str], argv)) if session_type == 'child' else
-        None
-    )
-
-    if not session:
-        raise Exception('Unknown session type "%s"' % session_type)
-
-    return Nvim.from_session(session).with_decode(decode)
+    pass
 
 
 def setup_logging(name: str) -> None:

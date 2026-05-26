@@ -47,31 +47,22 @@ class Protocol(asyncio.Protocol, asyncio.SubprocessProtocol):
     @override
     def connection_made(self, transport):
         """Used to signal `asyncio.Protocol` of a successful connection."""
-        self._transport = transport
+        pass
 
     @override
     def connection_lost(self, exc: Optional[Exception]) -> None:
         """Used to signal `asyncio.Protocol` of a lost connection."""
-        warn(f"connection_lost: exc = {exc}")
-
-        self._on_error(exc if exc else EOFError("connection_lost"))
+        pass
 
     @override
     def data_received(self, data: bytes) -> None:
         """Used to signal `asyncio.Protocol` of incoming data."""
-        self._on_data(data)
+        pass
 
     @override
     def pipe_connection_lost(self, fd: int, exc: Optional[Exception]) -> None:
         """Used to signal `asyncio.SubprocessProtocol` of a lost connection."""
-
-        assert isinstance(self._transport, asyncio.SubprocessTransport)
-        debug_info = {'fd': fd, 'exc': exc, 'pid': self._transport.get_pid()}
-        warn(f"pipe_connection_lost {debug_info}")
-
-        if os.name == 'nt' and fd == 2:  # stderr
-            # On windows, ignore piped stderr being closed immediately (#505)
-            return
+        pass
 
         # pipe_connection_lost() *may* be called before process_exited() is
         # called, when a Nvim subprocess crashes (SIGABRT). Do not handle
@@ -81,22 +72,12 @@ class Protocol(asyncio.Protocol, asyncio.SubprocessProtocol):
     @override
     def pipe_data_received(self, fd, data):
         """Used to signal `asyncio.SubprocessProtocol` of incoming data."""
-        if fd == 2:  # stderr fd number
-            # Ignore stderr message, log only for debugging
-            debug("stderr: %s", str(data))
-        elif fd == 1:  # stdout
-            self.data_received(data)
+        pass
 
     @override
     def process_exited(self) -> None:
         """Used to signal `asyncio.SubprocessProtocol` when the child exits."""
-        assert isinstance(self._transport, asyncio.SubprocessTransport)
-        pid = self._transport.get_pid()
-        return_code = self._transport.get_returncode()
-
-        warn("process_exited, pid = %s, return_code = %s", pid, return_code)
-        err = EOFError(f"process_exited: pid = {pid}, return_code = {return_code}")
-        self._on_error(err)
+        pass
 
 
 class AsyncioEventLoop(BaseEventLoop):
@@ -141,103 +122,9 @@ class AsyncioEventLoop(BaseEventLoop):
 
         super().__init__(transport_type, *args, **kwargs)
 
-    @override
-    def _connect_tcp(self, address: str, port: int) -> None:
-        async def connect_tcp():
-            transport, protocol = await self._loop.create_connection(
-                self._protocol_factory, address, port)
-            debug(f"tcp connection successful: {address}:{port}")
-            self._transport = transport
-            self._protocol = protocol
 
-        self._loop.run_until_complete(connect_tcp())
 
-    @override
-    def _connect_socket(self, path: str) -> None:
-        async def connect_socket():
-            if os.name == 'nt':
-                _create_connection = self._loop.create_pipe_connection
-            else:
-                _create_connection = self._loop.create_unix_connection
 
-            transport, protocol = await _create_connection(
-                self._protocol_factory, path)
-            debug("socket connection successful: %s", self._transport)
-            self._transport = transport
-            self._protocol = protocol
-
-        self._loop.run_until_complete(connect_socket())
-
-    @override
-    def _connect_stdio(self) -> None:
-        async def connect_stdin():
-            if os.name == 'nt':
-                pipe = PipeHandle(msvcrt.get_osfhandle(sys.stdin.fileno()))
-            else:
-                pipe = sys.stdin
-            transport, protocol = await self._loop.connect_read_pipe(
-                self._protocol_factory, pipe)
-            debug("native stdin connection successful")
-            self._to_close.append(transport)
-            del protocol
-        self._loop.run_until_complete(connect_stdin())
-
-        # Make sure subprocesses don't clobber stdout,
-        # send the output to stderr instead.
-        rename_stdout = os.dup(sys.stdout.fileno())
-        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-
-        async def connect_stdout():
-            if os.name == 'nt':
-                pipe = PipeHandle(msvcrt.get_osfhandle(rename_stdout))
-            else:
-                pipe = os.fdopen(rename_stdout, 'wb')
-
-            transport, protocol = await self._loop.connect_write_pipe(
-                self._protocol_factory, pipe)
-            debug("native stdout connection successful")
-            self._transport = transport
-            self._protocol = protocol
-        self._loop.run_until_complete(connect_stdout())
-
-    @override
-    def _connect_child(self, argv: List[str]) -> None:
-        def get_child_watcher():
-            if sys.version_info >= (3, 12):
-                return None
-            return asyncio.get_child_watcher()
-
-        if os.name != 'nt':
-            # see #238, #241
-            watcher = get_child_watcher()
-            if watcher is not None:
-                watcher.attach_loop(self._loop)
-                self._child_watcher = watcher
-
-        async def create_subprocess():
-            transport: asyncio.SubprocessTransport  # type: ignore
-            transport, protocol = await self._loop.subprocess_exec(
-                self._protocol_factory, *argv)
-            pid = transport.get_pid()
-            debug("child subprocess_exec successful, PID = %s", pid)
-
-            self._transport = cast(asyncio.WriteTransport,
-                                   transport.get_pipe_transport(0))  # stdin
-            self._protocol = protocol
-
-            # proactor transport implementations do not close the pipes
-            # automatically, so make sure they are closed upon shutdown
-            def _close_later(transport):
-                if transport is not None:
-                    self._to_close.append(transport)
-
-            _close_later(transport.get_pipe_transport(1))
-            _close_later(transport.get_pipe_transport(2))
-            _close_later(transport)
-
-        # await until child process have been launched and the transport has
-        # been established
-        self._loop.run_until_complete(create_subprocess())
 
     @override
     def _start_reading(self) -> None:
@@ -263,34 +150,6 @@ class AsyncioEventLoop(BaseEventLoop):
     def _stop(self) -> None:
         self._loop.stop()
 
-    @override
-    def _close(self) -> None:
-        def _close_transport(transport):
-            transport.close()
-
-            # Windows: for ProactorBasePipeTransport, close() doesn't take in
-            # effect immediately (closing happens asynchronously inside the
-            # event loop), need to wait a bit for completing graceful shutdown.
-            if (sys.version_info < (3, 13) and
-                    os.name == 'nt' and hasattr(transport, '_sock')):
-                async def wait_until_closed():
-                    # pylint: disable-next=protected-access
-                    while transport._sock is not None:
-                        await asyncio.sleep(0.01)
-                self._loop.run_until_complete(wait_until_closed())
-
-        if self._transport:
-            _close_transport(self._transport)
-            self._transport = None
-        for transport in self._to_close:
-            _close_transport(transport)
-        self._to_close[:] = []
-
-        self._loop.close()
-
-        if self._child_watcher is not None:
-            self._child_watcher.close()
-            self._child_watcher = None
 
     @override
     def _threadsafe_call(self, fn: Callable[[], Any]) -> None:

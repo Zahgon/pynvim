@@ -151,11 +151,11 @@ class Buffer(Remote):
 
     def mark(self, name: str) -> Tuple[int, int]:
         """Return (row, col) tuple for a named mark."""
-        return cast(Tuple[int, int], tuple(self.request('nvim_buf_get_mark', name)))
+        pass
 
     def range(self, start: int, end: int) -> Range:
         """Return a `Range` object, which represents part of the Buffer."""
-        return Range(self, start, end)
+        pass
 
     def add_highlight(
         self,
@@ -168,16 +168,7 @@ class Buffer(Remote):
         **kwargs: Any
     ) -> int:
         """Add a highlight to the buffer."""
-        async_ = check_async(async_, kwargs, src_id != 0)
-        return self.request(
-            "nvim_buf_add_highlight",
-            src_id,
-            hl_group,
-            line,
-            col_start,
-            col_end,
-            async_=async_,
-        )
+        pass
 
     def clear_highlight(
         self,
@@ -188,10 +179,7 @@ class Buffer(Remote):
         **kwargs: Any
     ) -> None:
         """Clear highlights from the buffer."""
-        async_ = check_async(async_, kwargs, True)
-        self.request(
-            "nvim_buf_clear_highlight", src_id, line_start, line_end, async_=async_
-        )
+        pass
 
     def update_highlights(
         self,
@@ -217,35 +205,32 @@ class Buffer(Remote):
         shorthand, use clear=True to clear the entire buffer before adding the
         new highlights.
         """
-        if clear and clear_start is None:
-            clear_start = 0
-        lua = self._session._get_lua_private()
-        lua.update_highlights(self, src_id, hls, clear_start, clear_end, async_=async_)
+        pass
 
     @property
     def name(self) -> str:
         """Get the buffer name."""
-        return self.request('nvim_buf_get_name')
+        pass
 
     @name.setter
     def name(self, value: str) -> None:
         """Set the buffer name. BufFilePre/BufFilePost are triggered."""
-        return self.request('nvim_buf_set_name', value)
+        pass
 
     @property
     def valid(self) -> bool:
         """Return True if the buffer still exists."""
-        return self.request('nvim_buf_is_valid')
+        pass
 
     @property
     def loaded(self) -> bool:
         """Return True if the buffer is valid and loaded."""
-        return self.request('nvim_buf_is_loaded')
+        pass
 
     @property
     def number(self) -> int:
         """Get the buffer number."""
-        return self.handle
+        pass
 
 
 class Range:

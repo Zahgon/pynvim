@@ -23,59 +23,59 @@ class Window(Remote):
     @property
     def buffer(self) -> Buffer:
         """Get the `Buffer` currently being displayed by the window."""
-        return self.request('nvim_win_get_buf')
+        pass
 
     @property
     def cursor(self) -> Tuple[int, int]:
         """Get the (row, col) tuple with the current cursor position."""
-        return cast(Tuple[int, int], tuple(self.request('nvim_win_get_cursor')))
+        pass
 
     @cursor.setter
     def cursor(self, pos: Tuple[int, int]) -> None:
         """Set the (row, col) tuple as the new cursor position."""
-        return self.request('nvim_win_set_cursor', pos)
+        pass
 
     @property
     def height(self) -> int:
         """Get the window height in rows."""
-        return self.request('nvim_win_get_height')
+        pass
 
     @height.setter
     def height(self, height: int) -> None:
         """Set the window height in rows."""
-        return self.request('nvim_win_set_height', height)
+        pass
 
     @property
     def width(self) -> int:
         """Get the window width in rows."""
-        return self.request('nvim_win_get_width')
+        pass
 
     @width.setter
     def width(self, width: int) -> None:
         """Set the window height in rows."""
-        return self.request('nvim_win_set_width', width)
+        pass
 
     @property
     def row(self) -> int:
         """0-indexed, on-screen window position(row) in display cells."""
-        return self.request('nvim_win_get_position')[0]
+        pass
 
     @property
     def col(self) -> int:
         """0-indexed, on-screen window position(col) in display cells."""
-        return self.request('nvim_win_get_position')[1]
+        pass
 
     @property
     def tabpage(self) -> Tabpage:
         """Get the `Tabpage` that contains the window."""
-        return self.request('nvim_win_get_tabpage')
+        pass
 
     @property
     def valid(self) -> bool:
         """Return True if the window still exists."""
-        return self.request('nvim_win_is_valid')
+        pass
 
     @property
     def number(self) -> int:
         """Get the window number."""
-        return self.request('nvim_win_get_number')
+        pass

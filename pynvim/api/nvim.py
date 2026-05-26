@@ -89,24 +89,12 @@ class Nvim:
         queries Nvim metadata for type information and sets a SessionHook for
         creating specialized objects from Nvim remote handles.
         """
-        session.error_wrapper = lambda e: NvimError(decode_if_bytes(e[1]))
-        channel_id, metadata = session.request(b'nvim_get_api_info')
-
-        metadata = walk(decode_if_bytes, metadata)
-
-        types = {
-            metadata['types']['Buffer']['id']: Buffer,
-            metadata['types']['Window']['id']: Window,
-            metadata['types']['Tabpage']['id']: Tabpage,
-        }
-
-        return cls(session, channel_id, metadata, types)
+        pass
 
     @classmethod
     def from_nvim(cls, nvim: Nvim) -> Nvim:
         """Create a new Nvim instance from an existing instance."""
-        return cls(nvim._session, nvim.channel_id, nvim.metadata,
-                   nvim.types, nvim._decode, nvim._err_cb)
+        pass
 
     def __init__(
         self,
@@ -147,33 +135,10 @@ class Nvim:
     @property
     def loop(self) -> asyncio.AbstractEventLoop:
         """Get the event loop (exposed to rplugins)."""  # noqa
+        pass
 
-        # see #294: for python 3.4+, the only available and guaranteed
-        # implementation of msgpack_rpc BaseEventLoop is the AsyncioEventLoop.
-        # The underlying asyncio event loop is exposed to rplugins.
-        # pylint: disable=protected-access
-        return self._session.loop._loop  # type: ignore
 
-    def _from_nvim(self, obj: Any, decode: Optional[TDecodeMode] = None) -> Any:
-        if decode is None:
-            decode = self._decode
-        if type(obj) is ExtType:
-            cls = self.types[obj.code]
-            return cls(self, (obj.code, obj.data))
-        if decode:
-            obj = decode_if_bytes(obj, decode)
-        return obj
 
-    def _to_nvim(self, obj: Any) -> Any:
-        if isinstance(obj, Remote):
-            return ExtType(*obj.code_data)
-        return obj
-
-    def _get_lua_private(self) -> LuaFuncs:
-        if not getattr(self._session, "_has_lua", False):
-            self.exec_lua(lua_module, self.channel_id)
-            self._session._has_lua = True  # type: ignore[attr-defined]
-        return getattr(self.lua, "_pynvim_{}".format(self.channel_id))
 
     def request(self, name: str, *args: Any, **kwargs: Any) -> Any:
         r"""Send an API request or notification to nvim.
@@ -217,9 +182,7 @@ class Nvim:
         If any messages were previously enqueued, return the first in queue.
         If not, run the event loop until one is received.
         """
-        msg = self._session.next_message()
-        if msg:
-            return walk(self._from_nvim, msg)
+        pass
 
     def run_loop(
         self,
@@ -233,34 +196,7 @@ class Nvim:
         This should not be called from a plugin running in the host, which
         already runs the loop and dispatches events to plugins.
         """
-        if err_cb is None:
-            err_cb = sys.stderr.write
-        self._err_cb = err_cb
-
-        def filter_request_cb(name: str, args: Any) -> Any:
-            name = self._from_nvim(name)
-            args = walk(self._from_nvim, args)
-            try:
-                result = request_cb(name, args)  # type: ignore[misc]
-            except Exception:
-                msg = ("error caught in request handler '{} {}'\n{}\n\n"
-                       .format(name, args, format_exc_skip(1)))
-                self._err_cb(msg)
-                raise
-            return walk(self._to_nvim, result)
-
-        def filter_notification_cb(name: str, args: Any) -> None:
-            name = self._from_nvim(name)
-            args = walk(self._from_nvim, args)
-            try:
-                notification_cb(name, args)  # type: ignore[misc]
-            except Exception:
-                msg = ("error caught in notification handler '{} {}'\n{}\n\n"
-                       .format(name, args, format_exc_skip(1)))
-                self._err_cb(msg)
-                raise
-
-        self._session.run(filter_request_cb, filter_notification_cb, setup_cb)
+        pass
 
     def stop_loop(self) -> None:
         """Stop the event loop being started with `run_loop`."""
@@ -268,7 +204,7 @@ class Nvim:
 
     def close(self) -> None:
         """Close the nvim session and release its resources."""
-        self._session.close()
+        pass
 
     def __enter__(self) -> Nvim:
         """Enter nvim session as a context manager."""
@@ -283,8 +219,7 @@ class Nvim:
 
     def with_decode(self, decode: Literal[True] = True) -> Nvim:
         """Initialize a new Nvim instance."""
-        return Nvim(self._session, self.channel_id,
-                    self.metadata, self.types, decode, self._err_cb)
+        pass
 
     def ui_attach(
         self, width: int, height: int, rgb: Optional[bool] = None, **kwargs: Any
@@ -294,29 +229,26 @@ class Nvim:
         After this method is called, the client will receive redraw
         notifications.
         """
-        options = kwargs
-        if rgb is not None:
-            options['rgb'] = rgb
-        return self.request('nvim_ui_attach', width, height, options)
+        pass
 
     def ui_detach(self) -> None:
         """Unregister as a remote UI."""
-        return self.request('nvim_ui_detach')
+        pass
 
     def ui_try_resize(self, width: int, height: int) -> None:
         """Notify nvim that the client window has resized.
 
         If possible, nvim will send a redraw request to resize.
         """
-        return self.request('ui_try_resize', width, height)
+        pass
 
     def subscribe(self, event: str) -> None:
         """Subscribe to a Nvim event."""
-        return self.request('nvim_subscribe', event)
+        pass
 
     def unsubscribe(self, event: str) -> None:
         """Unsubscribe to a Nvim event."""
-        return self.request('nvim_unsubscribe', event)
+        pass
 
     def command(self, string: str, **kwargs: Any) -> None:
         """Execute a single ex command."""
@@ -324,15 +256,15 @@ class Nvim:
 
     def command_output(self, string: str) -> str:
         """Execute a single ex command and return the output."""
-        return self.request('nvim_command_output', string)
+        pass
 
     def eval(self, string: str, **kwargs: Any) -> Any:
         """Evaluate a vimscript expression."""
-        return self.request('nvim_eval', string, **kwargs)
+        pass
 
     def call(self, name: str, *args: Any, **kwargs: Any) -> Any:
         """Call a vimscript function."""
-        return self.request('nvim_call_function', name, args, **kwargs)
+        pass
 
     def exec_lua(self, code: str, *args: Any, **kwargs: Any) -> Any:
         """Execute lua code.
@@ -353,18 +285,18 @@ class Nvim:
 
         Note that with `async_=True` there is no return value.
         """
-        return self.request('nvim_execute_lua', code, args, **kwargs)
+        pass
 
     def strwidth(self, string: str) -> int:
         """Return the number of display cells `string` occupies.
 
         Tab is counted as one cell.
         """
-        return self.request('nvim_strwidth', string)
+        pass
 
     def list_runtime_paths(self) -> List[str]:
         """Return a list of paths contained in the 'runtimepath' option."""
-        return self.request('nvim_list_runtime_paths')
+        pass
 
     def foreach_rtp(self, cb: Callable[[str], Any]) -> None:
         """Invoke `cb` for each path in 'runtimepath'.
@@ -374,21 +306,15 @@ class Nvim:
         are no longer paths. If stopped in case callable returned non-None,
         vim.foreach_rtp function returns the value returned by callable.
         """
-        for path in self.list_runtime_paths():
-            try:
-                if cb(path) is not None:
-                    break
-            except Exception:
-                break
+        pass
 
     def chdir(self, dir_path: str) -> None:
         """Run os.chdir, then all appropriate vim stuff."""
-        os_chdir(dir_path)
-        return self.request('nvim_set_current_dir', dir_path)
+        pass
 
     def feedkeys(self, keys: str, options: str = '', escape_csi: bool = True) -> None:
         """Push `keys` to Nvim user input buffer."""
-        return self.request('nvim_feedkeys', keys, options, escape_csi)
+        pass
 
     def input(self, bytes: AnyStr) -> int:
         """Push `bytes` to Nvim low level input buffer.
@@ -398,7 +324,7 @@ class Nvim:
         written(which can be less than what was requested if the buffer is
         full).
         """
-        return self.request('nvim_input', bytes)
+        pass
 
     def replace_termcodes(
         self,
@@ -419,8 +345,7 @@ class Nvim:
 
         The returned sequences can be used as input to `feedkeys`.
         """
-        return self.request('nvim_replace_termcodes', string,
-                            from_part, do_lt, special)
+        pass
 
     @deprecated('Use nvim.api.echo() instead.')
     def out_write(self, msg: str, **kwargs: Any) -> None:
@@ -428,7 +353,7 @@ class Nvim:
 
         The message is buffered (won't display) until linefeed ("\n").
         """
-        return self.request('nvim_out_write', msg, **kwargs)
+        pass
 
     @deprecated('Use nvim.api.echo() instead.')
     def err_write(self, msg: str, **kwargs: Any) -> None:
@@ -436,17 +361,8 @@ class Nvim:
 
         The message is buffered (won't display) until linefeed ("\n").
         """
-        if self._thread_invalid():
-            # special case: if a non-main thread writes to stderr
-            # i.e. due to an uncaught exception, pass it through
-            # without raising an additional exception.
-            self.async_call(self.err_write, msg, **kwargs)
-            return
-        return self.request('nvim_err_write', msg, **kwargs)
+        pass
 
-    def _thread_invalid(self) -> bool:
-        return (self._session._loop_thread is not None
-                and threading.current_thread() != self._session._loop_thread)
 
     def quit(self, quit_command: str = 'qa!') -> None:
         """Send a quit command to Nvim.
@@ -454,17 +370,11 @@ class Nvim:
         By default, the quit command is 'qa!' which will make Nvim quit without
         saving anything.
         """
-        try:
-            self.command(quit_command)
-        except OSError:
-            # sending a quit command will raise an IOError because the
-            # connection is closed before a response is received. Safe to
-            # ignore it.
-            pass
+        pass
 
     def new_highlight_source(self) -> int:
         """Return new src_id for use with Buffer.add_highlight."""
-        return self.current.buffer.add_highlight("", 0, src_id=0)
+        pass
 
     def async_call(self, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
         """Schedule `fn` to be called by the event loop soon.
@@ -478,15 +388,6 @@ class Nvim:
         """
         call_point = ''.join(format_stack(None, 5)[:-1])
 
-        def handler() -> None:
-            try:
-                fn(*args, **kwargs)
-            except Exception as err:
-                msg = ("error caught while executing async callback:\n"
-                       "{!r}\n{}\n \nthe call was requested at\n{}"
-                       .format(err, format_exc_skip(1), call_point))
-                self._err_cb(msg)
-                raise
         self._session.threadsafe_call(handler)
 
 
@@ -541,41 +442,14 @@ class Current(object):
         self._session = session
         self.range = None
 
-    @property
-    def line(self) -> str:
-        return self._session.request('nvim_get_current_line')
 
-    @line.setter
-    def line(self, line: str) -> None:
-        return self._session.request('nvim_set_current_line', line)
 
-    @line.deleter
-    def line(self) -> None:
-        return self._session.request('nvim_del_current_line')
 
-    @property
-    def buffer(self) -> Buffer:
-        return self._session.request('nvim_get_current_buf')
 
-    @buffer.setter
-    def buffer(self, buffer: Union[Buffer, int]) -> None:
-        return self._session.request('nvim_set_current_buf', buffer)
 
-    @property
-    def window(self) -> Window:
-        return self._session.request('nvim_get_current_win')
 
-    @window.setter
-    def window(self, window: Union[Window, int]) -> None:
-        return self._session.request('nvim_set_current_win', window)
 
-    @property
-    def tabpage(self) -> Tabpage:
-        return self._session.request('nvim_get_current_tabpage')
 
-    @tabpage.setter
-    def tabpage(self, tabpage: Union[Tabpage, int]) -> None:
-        return self._session.request('nvim_set_current_tabpage', tabpage)
 
 
 class Funcs:

@@ -61,22 +61,13 @@ class Session:
     @property
     def loop(self) -> BaseEventLoop:
         """Get the underlying msgpack EventLoop."""
-        return self._async_session.loop
+        pass
 
     def threadsafe_call(
         self, fn: Callable[..., Any], *args: Any, **kwargs: Any
     ) -> None:
         """Wrapper around `AsyncSession.threadsafe_call`."""
-        def handler():
-            try:
-                fn(*args, **kwargs)
-            except Exception:
-                warn("error caught while executing async callback\n%s\n",
-                     format_exc())
 
-        def greenlet_wrapper():
-            gr = greenlet.greenlet(handler)
-            gr.switch()
 
         self._async_session.threadsafe_call(greenlet_wrapper)
 
@@ -86,15 +77,7 @@ class Session:
         If any messages were previously enqueued, return the first in queue.
         If not, run the event loop until one is received.
         """
-        if self._is_running:
-            raise Exception('Event loop already running')
-        if self._pending_messages:
-            return self._pending_messages.popleft()
-        self._async_session.run(self._enqueue_request_and_stop,
-                                self._enqueue_notification_and_stop)
-        if self._pending_messages:
-            return self._pending_messages.popleft()
-        return None
+        pass
 
     def request(self, method: AnyStr, *args: Any, **kwargs: Any) -> Any:
         """Send a msgpack-rpc request and block until as response is received.
@@ -151,12 +134,6 @@ class Session:
         self._setup_exception = None
         self._loop_thread = threading.current_thread()
 
-        def on_setup() -> None:
-            try:
-                setup_cb()  # type: ignore[misc]
-            except Exception as e:
-                self._setup_exception = e
-                self.stop()
 
         if setup_cb:
             # Create a new greenlet to handle the setup function
@@ -188,7 +165,7 @@ class Session:
 
     def close(self) -> None:
         """Close the event loop."""
-        self._async_session.close()
+        pass
 
     def _yielding_request(
         self, method: AnyStr, args: Sequence[Any]
@@ -196,9 +173,6 @@ class Session:
         gr = greenlet.getcurrent()
         parent = gr.parent
 
-        def response_cb(err, rv):
-            debug('response is available for greenlet %s, switching back', gr)
-            gr.switch(err, rv)
 
         self._async_session.request(method, args, response_cb)
         debug('yielding from greenlet %s to wait for response', gr)
@@ -209,67 +183,17 @@ class Session:
     ) -> Tuple[Tuple[int, str], Any]:
         result = []
 
-        def response_cb(err, rv):
-            result.extend([err, rv])
-            self.stop()
 
         self._async_session.request(method, args, response_cb)
         self._async_session.run(self._enqueue_request,
                                 self._enqueue_notification)
         return cast(Tuple[Tuple[int, str], Any], tuple(result))
 
-    def _enqueue_request_and_stop(
-        self, name: str, args: List[Any], response: Any
-    ) -> None:
-        self._enqueue_request(name, args, response)
-        self.stop()
 
-    def _enqueue_notification_and_stop(self, name: str, args: List[Any]) -> None:
-        self._enqueue_notification(name, args)
-        self.stop()
 
-    def _enqueue_request(self, name: str, args: List[Any], response: Any) -> None:
-        self._pending_messages.append(Request('request', name, args, response,))
 
-    def _enqueue_notification(self, name: str, args: List[Any]) -> None:
-        self._pending_messages.append(Notification('notification', name, args,))
 
-    def _on_request(self, name, args, response):
-        def handler():
-            try:
-                rv = self._request_cb(name, args)
-                debug('greenlet %s finished executing, '
-                      + 'sending %s as response', gr, rv)
-                response.send(rv)
-            except ErrorResponse as err:
-                debug("error response from request '%s %s': %s",
-                      name, args, format_exc())
-                response.send(err.args[0], error=True)
-            except Exception as err:
-                warn("error caught while processing request '%s %s': %s",
-                     name, args, format_exc())
-                response.send(repr(err) + "\n" + format_exc(5), error=True)
-            debug('greenlet %s is now dying...', gr)
 
-        # Create a new greenlet to handle the request
-        gr = greenlet.greenlet(handler)
-        debug('received rpc request, greenlet %s will handle it', gr)
-        gr.switch()
-
-    def _on_notification(self, name, args):
-        def handler():
-            try:
-                self._notification_cb(name, args)
-                debug('greenlet %s finished executing', gr)
-            except Exception:
-                warn("error caught while processing notification '%s %s': %s",
-                     name, args, format_exc())
-
-            debug('greenlet %s is now dying...', gr)
-
-        gr = greenlet.greenlet(handler)
-        debug('received rpc notification, greenlet %s will handle it', gr)
-        gr.switch()
 
 
 class ErrorResponse(BaseException):

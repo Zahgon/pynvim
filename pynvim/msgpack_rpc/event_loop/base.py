@@ -113,8 +113,7 @@ class BaseEventLoop(ABC):
 
     def connect_tcp(self, address: str, port: int) -> None:
         """Connect to tcp/ip `address`:`port`. Delegated to `_connect_tcp`."""
-        info('Connecting to TCP address: %s:%d', address, port)
-        self._connect_tcp(address, port)
+        pass
 
     @abstractmethod
     def _connect_tcp(self, address: str, port: int) -> None:
@@ -122,8 +121,7 @@ class BaseEventLoop(ABC):
 
     def connect_socket(self, path: str) -> None:
         """Connect to socket at `path`. Delegated to `_connect_socket`."""
-        info('Connecting to %s', path)
-        self._connect_socket(path)
+        pass
 
     @abstractmethod
     def _connect_socket(self, path: str) -> None:
@@ -131,8 +129,7 @@ class BaseEventLoop(ABC):
 
     def connect_stdio(self) -> None:
         """Connect using stdin/stdout. Delegated to `_connect_stdio`."""
-        info('Preparing stdin/stdout for streaming data')
-        self._connect_stdio()
+        pass
 
     @abstractmethod
     def _connect_stdio(self) -> None:
@@ -140,8 +137,7 @@ class BaseEventLoop(ABC):
 
     def connect_child(self, argv):
         """Connect a new Nvim instance. Delegated to `_connect_child`."""
-        info('Spawning a new nvim instance')
-        self._connect_child(argv)
+        pass
 
     @abstractmethod
     def _connect_child(self, argv: List[str]) -> None:
@@ -210,40 +206,14 @@ class BaseEventLoop(ABC):
 
     def close(self) -> None:
         """Stop the event loop."""
-        self._close()
-        debug('Closed event loop')
+        pass
 
     @abstractmethod
     def _close(self) -> None:
         raise NotImplementedError()
 
-    def _on_signal(self, signum: signal.Signals) -> None:
-        # pylint: disable-next=consider-using-f-string
-        msg = 'Received signal {}'.format(self._signames[signum])
-        debug(msg)
 
-        if signum == signal.SIGINT and self._transport_type == 'stdio':
-            # When the transport is stdio, we are probably running as a Nvim
-            # child process. In that case, we don't want to be killed by
-            # ctrl+C
-            return
 
-        if signum == signal.SIGINT:
-            self._error = KeyboardInterrupt()
-        else:
-            self._error = Exception(msg)
-        self.stop()
-
-    def _on_error(self, exc: Exception) -> None:
-        warn('on_error: %s', repr(exc))
-        if self._error is None:
-            # ignore subsequent exceptions, it's enough to raise only
-            # the first exception arrived
-            self._error = exc
-        self.stop()
-
-    def _on_interrupt(self) -> None:
-        self.stop()
 
     def _setup_signals(self, signals: List[signal.Signals]) -> None:
         pass  # no-op by default

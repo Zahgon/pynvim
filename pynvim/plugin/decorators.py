@@ -34,12 +34,6 @@ def plugin(cls: T) -> T:
 
 def rpc_export(rpc_method_name: str, sync: bool = False) -> Callable[[F], F]:
     """Export a function or plugin method as a msgpack-rpc request handler."""
-    def dec(f: F) -> F:
-        f._nvim_rpc_method_name = rpc_method_name  # type: ignore[attr-defined]
-        f._nvim_rpc_sync = sync  # type: ignore[attr-defined]
-        f._nvim_bind = True  # type: ignore[attr-defined]
-        f._nvim_prefix_plugin_path = False  # type: ignore[attr-defined]
-        return f
     return dec
 
 
@@ -56,48 +50,6 @@ def command(
     eval: Optional[str] = None
 ) -> Callable[[F], F]:
     """Tag a function or plugin method as a Nvim command handler."""
-    def dec(f: F) -> F:
-        f._nvim_rpc_method_name = (  # type: ignore[attr-defined]
-            'command:{}'.format(name)
-        )
-        f._nvim_rpc_sync = sync  # type: ignore[attr-defined]
-        f._nvim_bind = True  # type: ignore[attr-defined]
-        f._nvim_prefix_plugin_path = True  # type: ignore[attr-defined]
-
-        opts: Dict[str, Any] = {}
-
-        if range is not None:
-            opts['range'] = '' if range is True else str(range)
-        elif count is not None:
-            opts['count'] = count
-
-        if bang:
-            opts['bang'] = ''
-
-        if register:
-            opts['register'] = ''
-
-        if nargs:
-            opts['nargs'] = nargs
-
-        if complete:
-            opts['complete'] = complete
-
-        if eval:
-            opts['eval'] = eval
-
-        if not sync and allow_nested:
-            rpc_sync: Union[bool, Literal['urgent']] = "urgent"
-        else:
-            rpc_sync = sync
-
-        f._nvim_rpc_spec = {  # type: ignore[attr-defined]
-            'type': 'command',
-            'name': name,
-            'sync': rpc_sync,
-            'opts': opts
-        }
-        return f
     return dec
 
 
@@ -109,33 +61,6 @@ def autocmd(
     eval: Optional[str] = None
 ) -> Callable[[F], F]:
     """Tag a function or plugin method as a Nvim autocommand handler."""
-    def dec(f: F) -> F:
-        f._nvim_rpc_method_name = (  # type: ignore[attr-defined]
-            'autocmd:{}:{}'.format(name, pattern)
-        )
-        f._nvim_rpc_sync = sync  # type: ignore[attr-defined]
-        f._nvim_bind = True  # type: ignore[attr-defined]
-        f._nvim_prefix_plugin_path = True  # type: ignore[attr-defined]
-
-        opts = {
-            'pattern': pattern
-        }
-
-        if eval:
-            opts['eval'] = eval
-
-        if not sync and allow_nested:
-            rpc_sync: Union[bool, Literal['urgent']] = "urgent"
-        else:
-            rpc_sync = sync
-
-        f._nvim_rpc_spec = {  # type: ignore[attr-defined]
-            'type': 'autocmd',
-            'name': name,
-            'sync': rpc_sync,
-            'opts': opts
-        }
-        return f
     return dec
 
 
@@ -147,34 +72,6 @@ def function(
     eval: Optional[str] = None
 ) -> Callable[[F], F]:
     """Tag a function or plugin method as a Nvim function handler."""
-    def dec(f: F) -> F:
-        f._nvim_rpc_method_name = (  # type: ignore[attr-defined]
-            'function:{}'.format(name)
-        )
-        f._nvim_rpc_sync = sync  # type: ignore[attr-defined]
-        f._nvim_bind = True  # type: ignore[attr-defined]
-        f._nvim_prefix_plugin_path = True  # type: ignore[attr-defined]
-
-        opts = {}
-
-        if range:
-            opts['range'] = '' if range is True else str(range)
-
-        if eval:
-            opts['eval'] = eval
-
-        if not sync and allow_nested:
-            rpc_sync: Union[bool, Literal['urgent']] = "urgent"
-        else:
-            rpc_sync = sync
-
-        f._nvim_rpc_spec = {  # type: ignore[attr-defined]
-            'type': 'function',
-            'name': name,
-            'sync': rpc_sync,
-            'opts': opts
-        }
-        return f
     return dec
 
 
@@ -187,9 +84,6 @@ def shutdown_hook(f: F) -> F:
 
 def decode(mode: str = unicode_errors_default) -> Callable[[F], F]:
     """Configure automatic encoding/decoding of strings."""
-    def dec(f: F) -> F:
-        f._nvim_decode = mode  # type: ignore[attr-defined]
-        return f
     return dec
 
 
@@ -198,7 +92,4 @@ def encoding(encoding: Union[bool, str] = True) -> Callable[[F], F]:
     if isinstance(encoding, str):
         encoding = True
 
-    def dec(f: F) -> F:
-        f._nvim_decode = encoding  # type: ignore[attr-defined]
-        return f
     return dec

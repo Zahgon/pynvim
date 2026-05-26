@@ -49,7 +49,7 @@ class MsgpackStream:
 
     def close(self):
         """Close the event loop."""
-        self.loop.close()
+        pass
 
     def _on_data(self, data: bytes) -> None:
         self._unpacker.feed(data)

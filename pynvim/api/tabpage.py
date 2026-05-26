@@ -33,14 +33,14 @@ class Tabpage(Remote):
     @property
     def window(self) -> Window:
         """Get the `Window` currently focused on the tabpage."""
-        return self.request('nvim_tabpage_get_win')
+        pass
 
     @property
     def valid(self) -> bool:
         """Return True if the tabpage still exists."""
-        return self.request('nvim_tabpage_is_valid')
+        pass
 
     @property
     def number(self) -> int:
         """Get the tabpage number."""
-        return self.request('nvim_tabpage_get_number')
+        pass
